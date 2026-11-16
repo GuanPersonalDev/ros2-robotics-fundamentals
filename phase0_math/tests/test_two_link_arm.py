@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from phase0_math.transforms import make_transform, rot_z
-from phase0_math.two_link_arm import forward_kinematics
+from phase0_math.two_link_arm import forward_kinematics, joint_positions
 
 # 浮點誤差容許值；預期值含 0 時相對誤差無法比較，必須給絕對誤差
 ATOL = 1e-12
@@ -100,3 +100,26 @@ class TestForwardKinematics:
         other_reach = np.linalg.norm(forward_kinematics(other_theta1, theta2, l1, l2))
 
         assert other_reach == pytest.approx(reach)
+
+
+class TestJointPositions:
+    def test_returns_base_elbow_end_effector(self, theta1, theta2, l1, l2):
+        result = joint_positions(theta1, theta2, l1, l2)
+
+        assert result.shape == (3, 2)
+
+    def test_base_is_origin(self, theta1, theta2, l1, l2):
+        result = joint_positions(theta1, theta2, l1, l2)
+
+        np.testing.assert_allclose(result[0], [0.0, 0.0], atol=ATOL)
+
+    def test_link_lengths_are_preserved(self, theta1, theta2, l1, l2):
+        result = joint_positions(theta1, theta2, l1, l2)
+
+        assert np.linalg.norm(result[1] - result[0]) == pytest.approx(l1)
+        assert np.linalg.norm(result[2] - result[1]) == pytest.approx(l2)
+
+    def test_end_effector_matches_forward_kinematics(self, theta1, theta2, l1, l2):
+        result = joint_positions(theta1, theta2, l1, l2)
+
+        np.testing.assert_allclose(result[2], forward_kinematics(theta1, theta2, l1, l2), atol=ATOL)
